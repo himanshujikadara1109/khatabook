@@ -258,6 +258,7 @@ export default function Settings({ currentUser, onSettingsChange }) {
                     value={settings.gujarati_font}
                     onChange={(e) => handleSettingChange('gujarati_font', e.target.value)}
                   >
+                    <option value="Anek Gujarati">Anek Gujarati (અનેક ગુજરાતી સ્લીક)</option>
                     <option value="Noto Sans Gujarati">Noto Sans Gujarati (ગુજરાતી સ્ટાન્ડર્ડ)</option>
                     <option value="Shruti">Shruti (વિન્ડોઝ ડિફોલ્ટ)</option>
                     <option value="Nirmala UI">Nirmala UI (ક્લીન સપોર્ટ)</option>
@@ -266,7 +267,7 @@ export default function Settings({ currentUser, onSettingsChange }) {
                   <div className="p-4 bg-secondary/30 rounded-lg max-w-lg mt-3 border border-border">
                     <p className="text-xs text-muted-foreground mb-1 font-bold">ફોન્ટ પ્રીવ્યુ (Font Preview):</p>
                     <p 
-                      style={{ fontFamily: settings.gujarati_font }}
+                      style={{ fontFamily: `"${settings.gujarati_font}"` }}
                       className="text-lg text-foreground font-medium"
                     >
                       ૧ ૨ ૩ ૪ ૫ - શ્રી ગણેશાય નમઃ - ડાયમંડ એકાઉન્ટ પ્રો પ્લેટફોર્મ

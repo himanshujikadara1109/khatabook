@@ -19,6 +19,8 @@ export default function CashBook() {
   const [searchQuery, setSearchQuery] = useState('')
   const gujlishInput = useGujlishInput('', setSearchQuery)
   const [editingId, setEditingId] = useState(null)
+  const [customers, setCustomers] = useState([])
+  const [selectedIds, setSelectedIds] = useState([])
 
   const fetchCashBook = async () => {
     setLoading(true)
@@ -27,7 +29,7 @@ export default function CashBook() {
       
       // Calculate running balance
       let currentBal = 0
-      const processed = data.map(entry => {
+      const processed = data.map((entry, index) => {
         if (entry.type === 'in') {
           currentBal += entry.amount
         } else {
@@ -35,11 +37,12 @@ export default function CashBook() {
         }
         return {
           ...entry,
-          runningBal: currentBal
+          runningBal: currentBal,
+          srNo: index + 1
         }
       })
       
-      setEntries(processed)
+      setEntries([...processed].reverse())
       setCashBalance(currentBal)
     } catch (err) {
       console.error(err)
@@ -48,8 +51,18 @@ export default function CashBook() {
     }
   }
 
+  const fetchCustomers = async () => {
+    try {
+      const data = await window.api.customer.getAll()
+      setCustomers(data || [])
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
   useEffect(() => {
     fetchCashBook()
+    fetchCustomers()
   }, [])
 
   const handleSubmit = async (e) => {
@@ -114,6 +127,20 @@ export default function CashBook() {
     if (confirm('શું તમે ખરેખર આ રોકડ વ્યવહાર ડીલીટ કરવા માંગો છો?')) {
       try {
         await window.api.cash.delete(id)
+        setSelectedIds(prev => prev.filter(selId => selId !== id))
+        fetchCashBook()
+      } catch (err) {
+        console.error(err)
+      }
+    }
+  }
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return
+    if (confirm(`શું તમે ખરેખર પસંદ કરેલા ${toGujaratiDigits(selectedIds.length)} રોકડ વ્યવહારો ડીલીટ કરવા માંગો છો?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => window.api.cash.delete(id)))
+        setSelectedIds([])
         fetchCashBook()
       } catch (err) {
         console.error(err)
@@ -194,6 +221,14 @@ export default function CashBook() {
           <p className="text-sm text-muted-foreground mt-1">બધા જ રોકડ (Cash In / Out) વ્યવહારોનું રજિસ્ટર</p>
         </div>
         <div className="flex gap-2">
+          {selectedIds.length > 0 && (
+            <button
+              onClick={handleDeleteSelected}
+              className="btn-secondary bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/20 flex items-center gap-2 text-xs py-2 px-4"
+            >
+              <Trash2 className="w-4 h-4" /> પસંદ કરેલ ડીલીટ કરો ({toGujaratiDigits(selectedIds.length)})
+            </button>
+          )}
           <button
             onClick={handleImport}
             className="btn-secondary flex items-center gap-2 text-xs py-2"
@@ -271,13 +306,18 @@ export default function CashBook() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground font-medium">કોને / કોની પાસેથી (Party Name)</label>
-                <input
-                  type="text"
-                  placeholder="વ્યક્તિ અથવા પેઢીનું નામ"
+                <select
                   className="input-field py-1.5"
                   value={partyName}
                   onChange={(e) => setPartyName(e.target.value)}
-                />
+                >
+                  <option value="">-- ગ્રાહક પસંદ કરો (Select Party) --</option>
+                  {customers.map(c => (
+                    <option key={c.id} value={c.name}>
+                      {c.name} {c.mobile ? `(${c.mobile})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -332,6 +372,21 @@ export default function CashBook() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-secondary/40 border-b border-border text-xs uppercase tracking-wider font-semibold text-muted-foreground">
+                <th className="px-6 py-4 text-center w-12 shrink-0">
+                  <input
+                    type="checkbox"
+                    className="rounded border-border bg-secondary/50 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                    checked={filteredEntries.length > 0 && selectedIds.length === filteredEntries.length}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedIds(filteredEntries.map(entry => entry.id))
+                      } else {
+                        setSelectedIds([])
+                      }
+                    }}
+                  />
+                </th>
+                <th className="px-6 py-4 text-center">ક્રમ (No.)</th>
                 <th className="px-6 py-4">તારીખ (Date)</th>
                 <th className="px-6 py-4">કોને / કોની પાસેથી (Party)</th>
                 <th className="px-6 py-4">વિગત (Description)</th>
@@ -345,13 +400,30 @@ export default function CashBook() {
             <tbody className="divide-y divide-border text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan="10" className="px-6 py-8 text-center text-muted-foreground">
                     રોકડ મેળ લોડ થઈ રહ્યું છે...
                   </td>
                 </tr>
               ) : filteredEntries.length > 0 ? (
                 filteredEntries.map((entry) => (
                   <tr key={entry.id} className="hover:bg-secondary/15 transition-colors">
+                    <td className="px-6 py-4 text-center w-12 shrink-0">
+                      <input
+                        type="checkbox"
+                        className="rounded border-border bg-secondary/50 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                        checked={selectedIds.includes(entry.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedIds(prev => [...prev, entry.id])
+                          } else {
+                            setSelectedIds(prev => prev.filter(id => id !== entry.id))
+                          }
+                        }}
+                      />
+                    </td>
+                    <td className="px-6 py-4 text-center font-bold text-muted-foreground">
+                      {entry.srNo}
+                    </td>
                     <td className="px-6 py-4 text-xs whitespace-nowrap text-muted-foreground">
                       <span className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(entry.date)}
@@ -400,7 +472,7 @@ export default function CashBook() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-muted-foreground">
+                  <td colSpan="10" className="px-6 py-12 text-center text-muted-foreground">
                     {searchQuery ? 'શોધ પરિણામોમાં કોઈ વ્યવહાર મળ્યો નથી.' : 'રોકડ મેળ હજુ ખાલી છે.'}
                   </td>
                 </tr>

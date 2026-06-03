@@ -108,6 +108,16 @@ export function initDatabase() {
   } catch (e) {
     // Ignore: column already exists
   }
+  try {
+    db.exec("ALTER TABLE cash_book ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP")
+  } catch (e) {
+    // Ignore: column already exists
+  }
+  try {
+    db.exec("ALTER TABLE bank_book ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP")
+  } catch (e) {
+    // Ignore: column already exists
+  }
 
   // Seed default admin user if none exist
   const userCount = db.prepare('SELECT count(*) as count FROM users').get()
@@ -284,7 +294,7 @@ export const ledgerDb = {
 // Cash Book helper methods
 export const cashBookDb = {
   getAll: () => {
-    return db.prepare('SELECT * FROM cash_book ORDER BY date ASC, id ASC').all()
+    return db.prepare('SELECT * FROM cash_book ORDER BY id ASC').all()
   },
   add: (entry) => {
     const info = db.prepare(

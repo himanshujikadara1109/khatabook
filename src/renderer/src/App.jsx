@@ -103,96 +103,94 @@ export default function App() {
 
   return (
     <div 
-      className="min-h-screen flex bg-background text-foreground overflow-hidden"
-      style={{ fontFamily: `Outfit, Inter, ${appSettings.gujarati_font === 'Noto Sans Gujarati' ? '"Noto Sans Gujarati"' : appSettings.gujarati_font}, sans-serif` }}
+      className="h-screen flex bg-background text-foreground overflow-hidden"
+      style={{ fontFamily: `Outfit, Inter, "${appSettings.gujarati_font}", sans-serif` }}
     >
       {/* 1. Sidebar Panel */}
       <aside className="w-64 bg-card border-r border-border shrink-0 flex flex-col justify-between relative overflow-hidden">
         {/* Glowing Top Accent for Sidebar */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary to-primary/40"></div>
         
-        <div>
-          {/* Company Branding */}
-          <div className="p-6 border-b border-border flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
-              <Landmark className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-bold text-sm tracking-tight text-foreground">{appSettings.company_name}</h2>
-              <span className="text-[10px] text-primary font-semibold tracking-widest uppercase">Accounts Pro</span>
-            </div>
+        {/* Company Branding */}
+        <div className="p-6 border-b border-border flex items-center gap-3 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
+            <Landmark className="w-5 h-5" />
           </div>
-
-          {/* Navigation Links */}
-          <nav className="p-4 space-y-1">
-            <button
-              onClick={() => { setActiveTab('dashboard'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'dashboard' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              ડેશબોર્ડ (Dashboard)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('customers'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'customers' || activeTab === 'ledger' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <Users className="w-4 h-4" />
-              ગ્રાહકો અને લેજર (Ledger)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('cash'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'cash' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <Wallet className="w-4 h-4" />
-              રોકડ મેળ (Cash Book)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('bank'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'bank' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <Building className="w-4 h-4" />
-              બેંક મેળ (Bank Book)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('reports'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'reports' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <FileText className="w-4 h-4" />
-              અહેવાલો પત્રક (Reports)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('search'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'search' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <SearchIcon className="w-4 h-4" />
-              શોધખોળ મેળ (Global Search)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('backup'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'backup' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <Database className="w-4 h-4" />
-              બેકઅપ સિસ્ટમ (Backup)
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('settings'); setSelectedCustomer(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'settings' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
-            >
-              <SettingsIcon className="w-4 h-4" />
-              સેટિંગ્સ પેનલ (Settings)
-            </button>
-          </nav>
+          <div>
+            <h2 className="font-bold text-sm tracking-tight text-foreground">{appSettings.company_name}</h2>
+            <span className="text-[10px] text-primary font-semibold tracking-widest uppercase">Accounts Pro</span>
+          </div>
         </div>
 
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+          <button
+            onClick={() => { setActiveTab('dashboard'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'dashboard' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            ડેશબોર્ડ (Dashboard)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('customers'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'customers' || activeTab === 'ledger' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <Users className="w-4 h-4" />
+            ગ્રાહકો અને લેજર (Ledger)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('cash'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'cash' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <Wallet className="w-4 h-4" />
+            રોકડ મેળ (Cash Book)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('bank'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'bank' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <Building className="w-4 h-4" />
+            બેંક મેળ (Bank Book)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('reports'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'reports' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <FileText className="w-4 h-4" />
+            અહેવાલો પત્રક (Reports)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('search'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'search' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <SearchIcon className="w-4 h-4" />
+            શોધખોળ મેળ (Global Search)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('backup'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'backup' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <Database className="w-4 h-4" />
+            બેકઅપ સિસ્ટમ (Backup)
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('settings'); setSelectedCustomer(null); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${activeTab === 'settings' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10' : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'}`}
+          >
+            <SettingsIcon className="w-4 h-4" />
+            સેટિંગ્સ પેનલ (Settings)
+          </button>
+        </nav>
+
         {/* User profile & Logout */}
-        <div className="p-4 border-t border-border space-y-3 bg-secondary/15">
+        <div className="p-4 border-t border-border space-y-3 bg-secondary/15 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs uppercase">
