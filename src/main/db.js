@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import crypto from 'crypto'
 import fs from 'fs'
+import { matchGujlish } from '../utils/gujlishSearch'
 
 // Generate SHA-256 password hash
 export function hashPassword(password) {
@@ -27,6 +28,12 @@ export function initDatabase() {
 
   db = new Database(dbPath, { verbose: console.log })
   
+  // Register custom Gujlish phonetic search function in SQLite
+  db.function('match_gujlish', (text, query) => {
+    if (!text || !query) return 0
+    return matchGujlish(text, query) ? 1 : 0
+  })
+
   // Enable foreign keys
   db.pragma('foreign_keys = ON')
 
@@ -567,32 +574,32 @@ export const searchDb = {
     // Search customers
     const customers = db.prepare(`
       SELECT * FROM customers 
-      WHERE name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR email LIKE ? OR address LIKE ?
+      WHERE match_gujlish(name, ?) = 1 OR mobile LIKE ? OR whatsapp LIKE ? OR email LIKE ? OR address LIKE ?
       LIMIT 20
-    `).all(term, term, term, term, term)
+    `).all(query, term, term, term, term)
 
     // Search ledger (join with customers to get party name)
     const ledger = db.prepare(`
       SELECT l.*, c.name as customer_name 
       FROM ledger l
       JOIN customers c ON l.customer_id = c.id
-      WHERE l.description LIKE ? OR l.debit LIKE ? OR l.credit LIKE ? OR l.date LIKE ?
+      WHERE match_gujlish(c.name, ?) = 1 OR match_gujlish(l.description, ?) = 1 OR l.debit LIKE ? OR l.credit LIKE ? OR l.date LIKE ?
       LIMIT 30
-    `).all(term, term, term, term)
+    `).all(query, query, term, term, term)
 
     // Search cash book
     const cash = db.prepare(`
       SELECT * FROM cash_book 
-      WHERE description LIKE ? OR amount LIKE ? OR date LIKE ?
+      WHERE match_gujlish(party_name, ?) = 1 OR match_gujlish(description, ?) = 1 OR amount LIKE ? OR date LIKE ?
       LIMIT 20
-    `).all(term, term, term)
+    `).all(query, query, term, term)
 
     // Search bank book
     const bank = db.prepare(`
       SELECT * FROM bank_book 
-      WHERE description LIKE ? OR amount LIKE ? OR cheque_no LIKE ? OR bank_name LIKE ? OR date LIKE ?
+      WHERE match_gujlish(party_name, ?) = 1 OR match_gujlish(description, ?) = 1 OR match_gujlish(bank_name, ?) = 1 OR amount LIKE ? OR cheque_no LIKE ? OR date LIKE ?
       LIMIT 20
-    `).all(term, term, term, term, term)
+    `).all(query, query, query, term, term, term)
 
     return {
       customers,

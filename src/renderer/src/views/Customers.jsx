@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Plus, Search, UserPlus, Phone, Mail, MapPin, Eye, Edit2, Trash2, X, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
+import { matchGujlish } from '../../../utils/gujlishSearch'
 
 export default function Customers({ onNavigateToLedger }) {
   const [customers, setCustomers] = useState([])
@@ -33,7 +34,7 @@ export default function Customers({ onNavigateToLedger }) {
 
   useEffect(() => {
     const results = customers.filter(c => 
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
+      matchGujlish(c.name, search) ||
       (c.mobile && c.mobile.includes(search))
     )
     setFilteredCustomers(results)

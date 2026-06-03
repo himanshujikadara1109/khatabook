@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Plus, Wallet, ArrowUpRight, ArrowDownLeft, Trash2, Calendar, RefreshCw, Search, Edit2, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
+import { matchGujlish } from '../../../utils/gujlishSearch'
 
 export default function CashBook() {
   const [entries, setEntries] = useState([])
@@ -166,20 +167,20 @@ export default function CashBook() {
   }
 
   const filteredEntries = entries.filter(entry => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = searchQuery.trim();
     if (!query) return true;
     
-    const party = (entry.party_name || '').toLowerCase();
-    const desc = (entry.description || '').toLowerCase();
+    const party = entry.party_name || '';
+    const desc = entry.description || '';
     const amt = String(entry.amount);
-    const dateStr = (entry.date || '').toLowerCase();
+    const dateStr = entry.date || '';
     const typeStr = entry.type === 'in' ? 'રોકડ આવક' : 'રોકડ જાવક';
     
-    return party.includes(query) || 
-           desc.includes(query) || 
-           amt.includes(query) || 
-           dateStr.includes(query) || 
-           typeStr.includes(query);
+    return matchGujlish(party, query) || 
+           matchGujlish(desc, query) || 
+           amt.includes(query.toLowerCase()) || 
+           dateStr.includes(query.toLowerCase()) || 
+           typeStr.includes(query.toLowerCase());
   });
 
   return (

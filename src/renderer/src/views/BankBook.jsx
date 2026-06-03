@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Plus, Building, CheckCircle2, Clock, Trash2, Calendar, Landmark, Search, Edit2, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
+import { matchGujlish } from '../../../utils/gujlishSearch'
 
 export default function BankBook() {
   const [entries, setEntries] = useState([])
@@ -194,24 +195,24 @@ export default function BankBook() {
   }
 
   const filteredEntries = entries.filter(entry => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = searchQuery.trim();
     if (!query) return true;
     
-    const party = (entry.party_name || '').toLowerCase();
-    const desc = (entry.description || '').toLowerCase();
+    const party = entry.party_name || '';
+    const desc = entry.description || '';
     const amt = String(entry.amount);
-    const dateStr = (entry.date || '').toLowerCase();
-    const cheque = (entry.cheque_no || '').toLowerCase();
-    const bank = (entry.bank_name || '').toLowerCase();
+    const dateStr = entry.date || '';
+    const cheque = entry.cheque_no || '';
+    const bank = entry.bank_name || '';
     const typeStr = entry.type === 'deposit' ? 'જમા' : 'ઉપાડ';
     
-    return party.includes(query) || 
-           desc.includes(query) || 
-           amt.includes(query) || 
-           dateStr.includes(query) || 
-           cheque.includes(query) || 
-           bank.includes(query) || 
-           typeStr.includes(query);
+    return matchGujlish(party, query) || 
+           matchGujlish(desc, query) || 
+           matchGujlish(bank, query) ||
+           amt.includes(query.toLowerCase()) || 
+           dateStr.includes(query.toLowerCase()) || 
+           cheque.includes(query.toLowerCase()) || 
+           typeStr.includes(query.toLowerCase());
   });
 
   return (
