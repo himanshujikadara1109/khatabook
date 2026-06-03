@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Search as SearchIcon, Users, FileText, Wallet, Building, ArrowUpRight, ArrowDownLeft, Eye, Calendar, Landmark } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
+import { useGujlishInput } from '../utils/useGujlishInput'
 
 export default function Search({ onNavigateToLedger }) {
   const [query, setQuery] = useState('')
@@ -29,6 +30,8 @@ export default function Search({ onNavigateToLedger }) {
       setLoading(false)
     }
   }
+
+  const gujlishInput = useGujlishInput('', handleSearch)
 
   // Calculate totals of matches
   const totalMatches = results.customers.length + results.ledger.length + results.cash.length + results.bank.length
@@ -63,8 +66,9 @@ export default function Search({ onNavigateToLedger }) {
           type="text"
           placeholder="શોધો: રમેશભાઈ, HDFC બેંક, ૯૮૭૬૫, રફ વેચાણ, ૨૫૦૦૦, ૨૦૨૬-૦૬-૦૩..."
           className="w-full pl-12 pr-4 py-3 bg-secondary/30 border border-border rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 placeholder:text-muted-foreground/60 text-lg shadow-inner"
-          value={query}
-          onChange={(e) => handleSearch(e.target.value)}
+          value={gujlishInput.value}
+          onKeyDown={gujlishInput.onKeyDown}
+          onChange={gujlishInput.onChange}
         />
       </div>
 

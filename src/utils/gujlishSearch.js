@@ -114,3 +114,105 @@ export function matchGujlish(gujaratiText, searchQuery) {
 
   return false
 }
+
+/**
+ * Real-time English/Gujlish to Gujarati script transliterator.
+ */
+export function gujlishToGujarati(text) {
+  if (!text) return ''
+  
+  const lower = text.toLowerCase()
+  let result = ''
+  let i = 0
+  const len = lower.length
+  
+  const CONSONANTS_IME = {
+    'ksh': 'ક્ષ', 'gn': 'જ્ઞ', 'gy': 'જ્ઞ',
+    'chh': 'છ', 'kh': 'ખ', 'gh': 'ઘ', 'ch': 'ચ',
+    'jh': 'ઝ', 'th': 'થ', 'dh': 'ધ', 'bh': 'ભ',
+    'sh': 'શ', 'ph': 'ફ',
+    'k': 'ક', 'g': 'ગ', 'j': 'જ', 'z': 'ઝ',
+    't': 'ત', 'd': 'દ', 'n': 'ન', 'p': 'પ',
+    'f': 'ફ', 'b': 'બ', 'm': 'મ', 'y': 'ય',
+    'r': 'ર', 'l': 'લ', 'v': 'વ', 'w': 'વ',
+    's': 'સ', 'h': 'હ'
+  }
+
+  const VOWELS_IME = {
+    'ai': 'ૈ', 'au': 'ૌ', 'aa': 'ા', 'ee': 'ી', 'oo': 'ૂ',
+    'a': 'ા', 'i': 'િ', 'u': 'ુ', 'e': 'ે', 'o': 'ો'
+  }
+  
+  const INDEPENDENT_VOWELS_IME = {
+    'ai': 'ઐ', 'au': 'ઔ', 'aa': 'આ', 'ee': 'ઈ', 'oo': 'ઊ',
+    'a': 'અ', 'i': 'ઇ', 'u': 'ઉ', 'e': 'એ', 'o': 'ઓ'
+  }
+
+  let lastWasConsonant = false
+
+  while (i < len) {
+    let matched = false
+    const char = lower[i]
+
+    if (!/[a-z]/.test(char)) {
+      result += char
+      lastWasConsonant = false
+      i++
+      continue
+    }
+
+    // 1. Match consonant clusters
+    const prefixes = [3, 2, 1]
+    for (const size of prefixes) {
+      if (i + size <= len) {
+        const sub = lower.substring(i, i + size)
+        if (CONSONANTS_IME[sub]) {
+          if (lastWasConsonant) {
+            result += '્'
+          }
+          result += CONSONANTS_IME[sub]
+          lastWasConsonant = true
+          i += size
+          matched = true
+          break
+        }
+      }
+    }
+
+    if (matched) continue
+
+    // 2. Match vowel clusters
+    for (const size of [2, 1]) {
+      if (i + size <= len) {
+        const sub = lower.substring(i, i + size)
+        if (VOWELS_IME[sub] || INDEPENDENT_VOWELS_IME[sub]) {
+          if (lastWasConsonant) {
+            // Anusvara condition: e.g. san -> સં
+            if (sub === 'a' && i + 2 <= len && (lower[i+1] === 'n' || lower[i+1] === 'm') && !/[aeiou]/.test(lower[i+2])) {
+              result += 'ં'
+              i += 2
+            } else {
+              result += VOWELS_IME[sub]
+              i += size
+            }
+          } else {
+            result += INDEPENDENT_VOWELS_IME[sub]
+            i += size
+          }
+          lastWasConsonant = false
+          matched = true
+          break
+        }
+      }
+    }
+
+    if (matched) continue
+
+    result += lower[i]
+    lastWasConsonant = false
+    i++
+  }
+
+  return result
+}
+

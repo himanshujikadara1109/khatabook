@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { Plus, Search, UserPlus, Phone, Mail, MapPin, Eye, Edit2, Trash2, X, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 import { matchGujlish } from '../../../utils/gujlishSearch'
+import { useGujlishInput } from '../utils/useGujlishInput'
 
 export default function Customers({ onNavigateToLedger }) {
   const [customers, setCustomers] = useState([])
   const [filteredCustomers, setFilteredCustomers] = useState([])
   const [search, setSearch] = useState('')
+  const gujlishInput = useGujlishInput('', setSearch)
   const [showModal, setShowModal] = useState(false)
   const [isEdit, setIsEdit] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
@@ -175,8 +177,9 @@ export default function Customers({ onNavigateToLedger }) {
           type="text"
           placeholder="ગ્રાહકનું નામ અથવા મોબાઈલ નંબર શોધો..."
           className="input-field pl-10"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={gujlishInput.value}
+          onKeyDown={gujlishInput.onKeyDown}
+          onChange={gujlishInput.onChange}
         />
       </div>
 

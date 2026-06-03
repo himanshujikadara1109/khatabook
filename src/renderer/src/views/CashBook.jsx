@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Plus, Wallet, ArrowUpRight, ArrowDownLeft, Trash2, Calendar, RefreshCw, Search, Edit2, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 import { matchGujlish } from '../../../utils/gujlishSearch'
+import { useGujlishInput } from '../utils/useGujlishInput'
 
 export default function CashBook() {
   const [entries, setEntries] = useState([])
@@ -16,6 +17,7 @@ export default function CashBook() {
   const [description, setDescription] = useState('')
   const [partyName, setPartyName] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const gujlishInput = useGujlishInput('', setSearchQuery)
   const [editingId, setEditingId] = useState(null)
 
   const fetchCashBook = async () => {
@@ -318,8 +320,9 @@ export default function CashBook() {
           type="text"
           placeholder="રોકડ મેળમાં શોધો (પાર્ટી, વિગત, રકમ અથવા તારીખ)..."
           className="input-field pl-10"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          value={gujlishInput.value}
+          onKeyDown={gujlishInput.onKeyDown}
+          onChange={gujlishInput.onChange}
         />
       </div>
 

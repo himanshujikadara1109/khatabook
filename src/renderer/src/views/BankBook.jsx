@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Plus, Building, CheckCircle2, Clock, Trash2, Calendar, Landmark, Search, Edit2, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 import { matchGujlish } from '../../../utils/gujlishSearch'
+import { useGujlishInput } from '../utils/useGujlishInput'
 
 export default function BankBook() {
   const [entries, setEntries] = useState([])
@@ -19,6 +20,7 @@ export default function BankBook() {
   const [status, setStatus] = useState('cleared') // direct bank entries are usually cleared instantly, cheque can be pending
   const [partyName, setPartyName] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const gujlishInput = useGujlishInput('', setSearchQuery)
   const [editingId, setEditingId] = useState(null)
 
   const fetchBankBook = async () => {
@@ -372,8 +374,9 @@ export default function BankBook() {
           type="text"
           placeholder="બેંક મેળમાં શોધો (પાર્ટી, બેંક, વિગત, ચેક અથવા તારીખ)..."
           className="input-field pl-10"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          value={gujlishInput.value}
+          onKeyDown={gujlishInput.onKeyDown}
+          onChange={gujlishInput.onChange}
         />
       </div>
 
