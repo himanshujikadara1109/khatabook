@@ -1,0 +1,443 @@
+import React, { useEffect, useState } from 'react'
+import { Plus, Building, CheckCircle2, Clock, Trash2, Calendar, Landmark, Search, Edit2 } from 'lucide-react'
+import { toGujaratiDigits } from '../utils/gujaratiCalendar'
+
+export default function BankBook() {
+  const [entries, setEntries] = useState([])
+  const [bankBalance, setBankBalance] = useState(0)
+  const [loading, setLoading] = useState(true)
+  
+  // Form State
+  const [showForm, setShowForm] = useState(false)
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [amount, setAmount] = useState('')
+  const [type, setType] = useState('deposit') // 'deposit' or 'withdrawal'
+  const [description, setDescription] = useState('')
+  const [chequeNo, setChequeNo] = useState('')
+  const [bankName, setBankName] = useState('')
+  const [status, setStatus] = useState('cleared') // direct bank entries are usually cleared instantly, cheque can be pending
+  const [partyName, setPartyName] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [editingId, setEditingId] = useState(null)
+
+  const fetchBankBook = async () => {
+    setLoading(true)
+    try {
+      const data = await window.api.bank.getAll()
+      
+      // Calculate running balance of CLEARED entries
+      let currentBal = 0
+      const processed = data.map(entry => {
+        if (entry.status === 'cleared') {
+          if (entry.type === 'deposit') {
+            currentBal += entry.amount
+          } else {
+            currentBal -= entry.amount
+          }
+        }
+        return {
+          ...entry,
+          runningBal: currentBal
+        }
+      })
+      
+      setEntries(processed)
+      
+      // Get bank balance
+      const summary = await window.api.dashboard.getSummary()
+      setBankBalance(summary.bankBalance)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchBankBook()
+  }, [])
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!amount || isNaN(amount) || Number(amount) <= 0) {
+      alert('કૃપા કરીને સાચી રકમ દાખલ કરો!')
+      return
+    }
+
+    const payload = {
+      date,
+      amount: Number(amount),
+      description,
+      type,
+      cheque_no: chequeNo,
+      bank_name: bankName,
+      status: editingId ? status : (chequeNo ? 'pending' : 'cleared'),
+      party_name: partyName.trim()
+    }
+
+    try {
+      if (editingId) {
+        await window.api.bank.update(editingId, payload)
+      } else {
+        await window.api.bank.add(payload)
+      }
+      setShowForm(false)
+      setAmount('')
+      setDescription('')
+      setChequeNo('')
+      setBankName('')
+      setPartyName('')
+      setEditingId(null)
+      fetchBankBook()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleEdit = (entry) => {
+    setDate(entry.date)
+    setAmount(String(entry.amount))
+    setType(entry.type)
+    setDescription(entry.description || '')
+    setChequeNo(entry.cheque_no || '')
+    setBankName(entry.bank_name || '')
+    setStatus(entry.status || 'cleared')
+    setPartyName(entry.party_name || '')
+    setEditingId(entry.id)
+    setShowForm(true)
+  }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setAmount('')
+    setDescription('')
+    setChequeNo('')
+    setBankName('')
+    setPartyName('')
+    setEditingId(null)
+  }
+
+  const handleToggleForm = () => {
+    if (showForm) {
+      handleCancel()
+    } else {
+      setShowForm(true)
+    }
+  }
+
+  const handleToggleStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'pending' ? 'cleared' : 'pending'
+    try {
+      await window.api.bank.updateStatus(id, newStatus)
+      fetchBankBook()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleDelete = async (id) => {
+    if (confirm('શું તમે ખરેખર આ બેંક વ્યવહાર ડીલીટ કરવા માંગો છો?')) {
+      try {
+        await window.api.bank.delete(id)
+        fetchBankBook()
+      } catch (err) {
+        console.error(err)
+      }
+    }
+  }
+
+  const formatCurrency = (val) => {
+    const isNegative = val < 0
+    const absVal = Math.abs(val)
+    const formattedVal = new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(absVal)
+    
+    const gujString = toGujaratiDigits(formattedVal)
+    return isNegative ? `-${gujString}` : gujString
+  }
+
+  const filteredEntries = entries.filter(entry => {
+    const query = searchQuery.toLowerCase().trim();
+    if (!query) return true;
+    
+    const party = (entry.party_name || '').toLowerCase();
+    const desc = (entry.description || '').toLowerCase();
+    const amt = String(entry.amount);
+    const dateStr = (entry.date || '').toLowerCase();
+    const cheque = (entry.cheque_no || '').toLowerCase();
+    const bank = (entry.bank_name || '').toLowerCase();
+    const typeStr = entry.type === 'deposit' ? 'જમા' : 'ઉપાડ';
+    
+    return party.includes(query) || 
+           desc.includes(query) || 
+           amt.includes(query) || 
+           dateStr.includes(query) || 
+           cheque.includes(query) || 
+           bank.includes(query) || 
+           typeStr.includes(query);
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Header Panel */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">બેંક મેળ (Bank Book)</h1>
+          <p className="text-sm text-muted-foreground mt-1">બેંક ખાતાના જમા-ઉધાર વ્યવહારો અને ચેક રેકોર્ડ્સ</p>
+        </div>
+        <button
+          onClick={handleToggleForm}
+          className="btn-primary flex items-center gap-2"
+        >
+          <Plus className="w-4 h-4" /> નવી બેંક એન્ટ્રી
+        </button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="card-container flex items-center justify-between border-l-4 border-l-indigo-500 bg-secondary/15 md:col-span-1">
+          <div>
+            <p className="text-xs text-muted-foreground uppercase font-semibold">કુલ ક્લિયર બેંક સિલક</p>
+            <h3 className="text-2xl font-bold mt-1 text-indigo-500">{formatCurrency(bankBalance)}</h3>
+          </div>
+          <div className="p-3 bg-indigo-500/10 text-indigo-500 rounded-xl">
+            <Building className="w-6 h-6" />
+          </div>
+        </div>
+        <div className="card-container md:col-span-2 text-xs text-muted-foreground leading-relaxed flex items-center">
+          <p>
+            નોંધ: બેંક સિલ્લકની ગણતરી ફક્ત **ક્લિયર થયેલા (Cleared)** વ્યવહારો અને ચેક પર આધારિત છે. જે ચેક **પેન્ડિંગ (Pending)** હશે તે બેલેન્સમાં ઉમેરાશે નહીં. ચેક ક્લિયર થતાં જ બાજુના બટન પર ક્લિક કરીને તેને રિકન્સાઈલ (Reconcile) કરો.
+          </p>
+        </div>
+      </div>
+
+      {/* Add Bank Entry Form */}
+      {showForm && (
+        <div className="card-container border border-primary/20 bg-primary/5 p-6 animate-in slide-in-from-top-4 duration-200">
+          <h3 className="font-bold text-sm mb-4">{editingId ? 'બેંક વ્યવહાર સુધારો' : 'નવી બેંક વ્યવહાર એન્ટ્રી'}</h3>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">તારીખ</label>
+                <input
+                  type="date"
+                  className="input-field py-1.5"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">વ્યવહાર પ્રકાર</label>
+                <select
+                  className="input-field py-1.5"
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                >
+                  <option value="deposit">જમા (Deposit) - બેંકમાં જમા કરાવેલ</option>
+                  <option value="withdrawal">ઉપાડ (Withdrawal) - બેંકમાંથી ઉપાડેલ</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">રકમ (રૂપિયા)</label>
+                <input
+                  type="number"
+                  placeholder="0.00"
+                  className="input-field py-1.5"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">કોને / કોની પાસેથી (Party Name)</label>
+                <input
+                  type="text"
+                  placeholder="વ્યક્તિ અથવા પેઢીનું નામ"
+                  className="input-field py-1.5"
+                  value={partyName}
+                  onChange={(e) => setPartyName(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">ચેક નંબર (જો હોય તો)</label>
+                <input
+                  type="text"
+                  placeholder="Cheque No"
+                  className="input-field py-1.5"
+                  value={chequeNo}
+                  onChange={(e) => setChequeNo(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">બેંકનું નામ</label>
+                <input
+                  type="text"
+                  placeholder="HDFC, SBI, ICICI..."
+                  className="input-field py-1.5"
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-xs text-muted-foreground font-medium">વર્ણન / વિગત</label>
+                <input
+                  type="text"
+                  placeholder="બેંક વ્યવહારની ટૂંકી વિગત (દા.ત. વ્યાજ મળ્યું)"
+                  className="input-field py-1.5"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="btn-secondary text-xs py-1.5"
+              >
+                રદ કરો
+              </button>
+              <button
+                type="submit"
+                className="btn-primary text-xs py-1.5"
+              >
+                {editingId ? 'ફેરફાર સાચવો' : 'સાચવો (Save)'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Search Filter */}
+      <div className="relative">
+        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+          <Search className="w-5 h-5" />
+        </span>
+        <input
+          type="text"
+          placeholder="બેંક મેળમાં શોધો (પાર્ટી, બેંક, વિગત, ચેક અથવા તારીખ)..."
+          className="input-field pl-10"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+      </div>
+
+      {/* Bank Book List */}
+      <div className="card-container p-0 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-secondary/40 border-b border-border text-xs uppercase tracking-wider font-semibold text-muted-foreground">
+                <th className="px-6 py-4">તારીખ (Date)</th>
+                <th className="px-6 py-4">કોને / કોની પાસેથી (Party)</th>
+                <th className="px-6 py-4">બેંક વિગતો (Bank Details)</th>
+                <th className="px-6 py-4">ચેક નંબર (Cheque No)</th>
+                <th className="px-6 py-4">સ્ટેટસ (Status)</th>
+                <th className="px-6 py-4 text-right text-emerald-500">જમા (+)</th>
+                <th className="px-6 py-4 text-right text-rose-500">ઉપાડ (-)</th>
+                <th className="px-6 py-4 text-right">શિલ્લક (Running Balance)</th>
+                <th className="px-6 py-4 text-center">ક્રિયા (Action)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-sm">
+              {loading ? (
+                <tr>
+                  <td colSpan="9" className="px-6 py-8 text-center text-muted-foreground">
+                    બેંક મેળ લોડ થઈ રહ્યું છે...
+                  </td>
+                </tr>
+              ) : filteredEntries.length > 0 ? (
+                filteredEntries.map((entry) => (
+                  <tr key={entry.id} className="hover:bg-secondary/15 transition-colors">
+                    <td className="px-6 py-4 text-xs whitespace-nowrap text-muted-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(entry.date)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">
+                      {entry.party_name || <span className="text-muted-foreground/30 italic font-light">-</span>}
+                    </td>
+                    <td className="px-6 py-4 font-medium text-foreground">
+                      <div className="flex flex-col">
+                        <span>{entry.description || 'બેંક ટ્રાન્ઝેક્શન'}</span>
+                        {entry.bank_name && (
+                          <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                            <Landmark className="w-3 h-3 text-indigo-400" /> {entry.bank_name}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 font-mono text-xs">
+                      {entry.cheque_no ? toGujaratiDigits(entry.cheque_no) : <span className="text-muted-foreground/30 font-sans">-</span>}
+                    </td>
+                    <td className="px-6 py-4">
+                      {entry.cheque_no ? (
+                        <button
+                          onClick={() => handleToggleStatus(entry.id, entry.status)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold hover:opacity-80 transition-all ${entry.status === 'cleared' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'}`}
+                        >
+                          {entry.status === 'cleared' ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" /> ક્લિયર (Cleared)
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3.5 h-3.5" /> પેન્ડિંગ (Pending)
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> ક્લિયર
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right text-emerald-500 font-semibold">
+                      {entry.type === 'deposit' ? formatCurrency(entry.amount) : '-'}
+                    </td>
+                    <td className="px-6 py-4 text-right text-rose-500 font-semibold">
+                      {entry.type === 'withdrawal' ? formatCurrency(entry.amount) : '-'}
+                    </td>
+                    <td className="px-6 py-4 text-right font-bold text-foreground">
+                      {entry.status === 'cleared' ? formatCurrency(entry.runningBal) : <span className="text-muted-foreground text-xs font-normal italic">Unreconciled</span>}
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          title="સુધારો"
+                          onClick={() => handleEdit(entry)}
+                          className="p-1 text-primary hover:bg-primary/10 rounded transition-all"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          title="ડીલીટ"
+                          onClick={() => handleDelete(entry.id)}
+                          className="p-1 text-rose-500 hover:bg-rose-500/10 rounded transition-all"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="9" className="px-6 py-12 text-center text-muted-foreground">
+                    {searchQuery ? 'શોધ પરિણામોમાં કોઈ વ્યવહાર મળ્યો નથી.' : 'બેંક મેળ હજુ ખાલી છે.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
