@@ -14,6 +14,7 @@ import {
   reportsDb,
   searchDb
 } from './db'
+import { excelService } from './excel'
 
 export function setupIpcHandlers() {
   // Initialize SQLite Database
@@ -246,6 +247,34 @@ export function setupIpcHandlers() {
   // --- Search Handlers ---
   ipcMain.handle('search:global', async (_, query) => {
     return searchDb.globalSearch(query)
+  })
+
+  // --- Bulk Import Handlers ---
+  ipcMain.handle('customer:add-many', async (_, customers) => {
+    return customerDb.addMany(customers)
+  })
+
+  ipcMain.handle('ledger:add-many', async (_, entries) => {
+    return ledgerDb.addMany(entries)
+  })
+
+  ipcMain.handle('cash:add-many', async (_, entries) => {
+    return cashBookDb.addMany(entries)
+  })
+
+  ipcMain.handle('bank:add-many', async (_, entries) => {
+    return bankBookDb.addMany(entries)
+  })
+
+  // --- Excel Import/Export Handlers ---
+  ipcMain.handle('excel:export', async (event, { type, data, title }) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    return excelService.exportData(window, type, data, title)
+  })
+
+  ipcMain.handle('excel:import', async (event, { type }) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    return excelService.importData(window, type)
   })
 }
 

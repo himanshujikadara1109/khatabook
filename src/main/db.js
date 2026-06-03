@@ -188,6 +188,18 @@ export const customerDb = {
     ).run(customer.name, customer.mobile, customer.whatsapp, customer.email, customer.address)
     return info.lastInsertRowid
   },
+  addMany: (customers) => {
+    const stmt = db.prepare(
+      'INSERT INTO customers (name, mobile, whatsapp, email, address) VALUES (?, ?, ?, ?, ?)'
+    )
+    const transaction = db.transaction((list) => {
+      for (const c of list) {
+        stmt.run(c.name, c.mobile, c.whatsapp, c.email, c.address)
+      }
+    })
+    transaction(customers)
+    return true
+  },
   update: (id, customer) => {
     return db.prepare(
       'UPDATE customers SET name = ?, mobile = ?, whatsapp = ?, email = ?, address = ? WHERE id = ?'
@@ -246,6 +258,15 @@ export const ledgerDb = {
     })
     return transaction(entry)
   },
+  addMany: (entries) => {
+    const transaction = db.transaction((list) => {
+      for (const e of list) {
+        ledgerDb.add(e)
+      }
+    })
+    transaction(entries)
+    return true
+  },
   delete: (id) => {
     // Note: for simplicity in Version 1.0, we just delete the ledger entry. 
     // In full bookkeeping they are linked, but since this is manual bookkeeping, direct deletes are fine.
@@ -263,6 +284,18 @@ export const cashBookDb = {
       'INSERT INTO cash_book (date, amount, description, type, party_name) VALUES (?, ?, ?, ?, ?)'
     ).run(entry.date, entry.amount, entry.description, entry.type, entry.party_name || '')
     return info.lastInsertRowid
+  },
+  addMany: (entries) => {
+    const stmt = db.prepare(
+      'INSERT INTO cash_book (date, amount, description, type, party_name) VALUES (?, ?, ?, ?, ?)'
+    )
+    const transaction = db.transaction((list) => {
+      for (const e of list) {
+        stmt.run(e.date, e.amount, e.description, e.type, e.party_name || '')
+      }
+    })
+    transaction(entries)
+    return true
   },
   delete: (id) => {
     return db.prepare('DELETE FROM cash_book WHERE id = ?').run(id).changes > 0
@@ -284,6 +317,18 @@ export const bankBookDb = {
       'INSERT INTO bank_book (date, amount, description, type, cheque_no, bank_name, status, party_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(entry.date, entry.amount, entry.description, entry.type, entry.cheque_no || '', entry.bank_name || '', entry.status || 'pending', entry.party_name || '')
     return info.lastInsertRowid
+  },
+  addMany: (entries) => {
+    const stmt = db.prepare(
+      'INSERT INTO bank_book (date, amount, description, type, cheque_no, bank_name, status, party_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+    const transaction = db.transaction((list) => {
+      for (const e of list) {
+        stmt.run(e.date, e.amount, e.description, e.type, e.cheque_no || '', e.bank_name || '', e.status || 'pending', e.party_name || '')
+      }
+    })
+    transaction(entries)
+    return true
   },
   updateStatus: (id, status) => {
     return db.prepare('UPDATE bank_book SET status = ? WHERE id = ?').run(status, id).changes > 0

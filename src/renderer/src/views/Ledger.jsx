@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, Plus, Download, Calendar, ArrowUpRight, ArrowDownLeft, Trash2, Tag, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Plus, Download, Upload, Calendar, ArrowUpRight, ArrowDownLeft, Trash2, Tag, RefreshCw } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 
 export default function Ledger({ customer, onBack }) {
@@ -104,9 +104,43 @@ export default function Ledger({ customer, onBack }) {
     return isNegative ? `-${gujString} (જમા)` : `${gujString} (ઉધાર)`
   }
 
-  const handleExport = () => {
-    alert('ખાતાવહી એક્સપોર્ટ પ્રક્રિયા શરૂ થઈ ગઈ છે! (CSV/Excel ફાઇલ Downloads ફોલ્ડરમાં સેવ થશે)')
-    // Mock export download triggers in Version 1.0
+  const handleExport = async () => {
+    try {
+      const res = await window.api.excel.export('ledger', entries, `${customer.name}_Ledger`)
+      if (res.success) {
+        alert(`ખાતાવહી સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
+      } else if (!res.canceled) {
+        alert(`નિકાસ નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
+  }
+
+  const handleImport = async () => {
+    try {
+      const res = await window.api.excel.import('ledger')
+      if (res.success) {
+        if (!res.list || res.list.length === 0) {
+          alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')
+          return
+        }
+        if (confirm(`ફાઈલમાંથી ${toGujaratiDigits(res.list.length)} વ્યવહારો મળ્યા છે. શું તમે આ બધી એન્ટ્રીઓને આ ખાતાવહીમાં આયાત કરવા માંગો છો?`)) {
+          const entriesWithCustomerId = res.list.map(entry => ({
+            ...entry,
+            customer_id: customer.id,
+            party_name: customer.name
+          }))
+          await window.api.ledger.addMany(entriesWithCustomerId)
+          alert('બધા વ્યવહારો સફળતાપૂર્વક આયાત થઈ ગયા છે!')
+          fetchLedger()
+        }
+      } else if (!res.canceled) {
+        alert(`આયાત નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
   }
 
   if (!customer) return null
@@ -130,10 +164,16 @@ export default function Ledger({ customer, onBack }) {
 
         <div className="flex items-center gap-2">
           <button 
+            onClick={handleImport}
+            className="btn-secondary flex items-center gap-2 text-xs py-2"
+          >
+            <Upload className="w-4 h-4" /> આયાત (Import)
+          </button>
+          <button 
             onClick={handleExport}
             className="btn-secondary flex items-center gap-2 text-xs py-2"
           >
-            <Download className="w-4 h-4" /> એક્સપોર્ટ કરો
+            <Download className="w-4 h-4" /> નિકાસ (Export)
           </button>
           <button 
             onClick={() => setShowForm(!showForm)}

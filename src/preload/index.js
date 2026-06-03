@@ -13,23 +13,27 @@ const api = {
   customer: {
     getAll: () => ipcRenderer.invoke('customer:get-all'),
     add: (customer) => ipcRenderer.invoke('customer:add', customer),
+    addMany: (customers) => ipcRenderer.invoke('customer:add-many', customers),
     update: (id, customer) => ipcRenderer.invoke('customer:update', { id, customer }),
     delete: (id) => ipcRenderer.invoke('customer:delete', id)
   },
   ledger: {
     getByCustomer: (customerId) => ipcRenderer.invoke('ledger:get-by-customer', customerId),
     add: (entry) => ipcRenderer.invoke('ledger:add', entry),
+    addMany: (entries) => ipcRenderer.invoke('ledger:add-many', entries),
     delete: (id) => ipcRenderer.invoke('ledger:delete', id)
   },
   cash: {
     getAll: () => ipcRenderer.invoke('cash:get-all'),
     add: (entry) => ipcRenderer.invoke('cash:add', entry),
+    addMany: (entries) => ipcRenderer.invoke('cash:add-many', entries),
     delete: (id) => ipcRenderer.invoke('cash:delete', id),
     update: (id, entry) => ipcRenderer.invoke('cash:update', { id, entry })
   },
   bank: {
     getAll: () => ipcRenderer.invoke('bank:get-all'),
     add: (entry) => ipcRenderer.invoke('bank:add', entry),
+    addMany: (entries) => ipcRenderer.invoke('bank:add-many', entries),
     updateStatus: (id, status) => ipcRenderer.invoke('bank:update-status', { id, status }),
     delete: (id) => ipcRenderer.invoke('bank:delete', id),
     update: (id, entry) => ipcRenderer.invoke('bank:update', { id, entry })
@@ -56,6 +60,10 @@ const api = {
   },
   search: {
     global: (query) => ipcRenderer.invoke('search:global', query)
+  },
+  excel: {
+    export: (type, data, title) => ipcRenderer.invoke('excel:export', { type, data, title }),
+    import: (type) => ipcRenderer.invoke('excel:import', { type })
   }
 }
 

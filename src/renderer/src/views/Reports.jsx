@@ -50,8 +50,44 @@ export default function Reports() {
     return isNegative ? `-${gujString}` : gujString
   }
 
-  const handleExport = () => {
-    alert('રિપોર્ટ એક્સપોર્ટ ફાઈલ બનાવવાની પ્રક્રિયા શરૂ થઈ ગઈ છે! (CSV/Excel ફાઇલ Downloads ફોલ્ડરમાં સેવ થશે)')
+  const handleExport = async () => {
+    try {
+      let exportType = ''
+      let exportData = []
+      let title = ''
+
+      if (activeSubTab === 'daily') {
+        exportType = 'reports_daily'
+        exportData = dailyData
+        title = 'Daily_Report'
+      } else if (activeSubTab === 'monthly') {
+        exportType = 'reports_monthly'
+        exportData = monthlyData
+        title = 'Monthly_Report'
+      } else if (activeSubTab === 'yearly') {
+        exportType = 'reports_yearly'
+        exportData = yearlyData
+        title = 'Yearly_Report'
+      } else if (activeSubTab === 'nohisab') {
+        exportType = 'reports_nohisab'
+        exportData = nohisabData
+        title = 'Trial_Balance_Report'
+      }
+
+      if (exportData.length === 0) {
+        alert('નિકાસ કરવા માટે કોઈ માહિતી ઉપલબ્ધ નથી.')
+        return
+      }
+
+      const res = await window.api.excel.export(exportType, exportData, title)
+      if (res.success) {
+        alert(`રિપોર્ટ સફળતાપૂર્વક નિકાસ (Export) થઈ ગયો છે!\nફાઇલ પાથ: ${res.path}`)
+      } else if (!res.canceled) {
+        alert(`નિકાસ નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
   }
 
   // Calculate totals for nohisab/trial balance

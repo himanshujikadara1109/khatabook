@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Plus, Search, UserPlus, Phone, Mail, MapPin, Eye, Edit2, Trash2, X } from 'lucide-react'
+import { Plus, Search, UserPlus, Phone, Mail, MapPin, Eye, Edit2, Trash2, X, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 
 export default function Customers({ onNavigateToLedger }) {
@@ -101,6 +101,40 @@ export default function Customers({ onNavigateToLedger }) {
     return isNegative ? `-${gujString} (જમા)` : `${gujString} (ઉધાર)`
   }
 
+  const handleExport = async () => {
+    try {
+      const res = await window.api.excel.export('customers', customers, 'Customers_List')
+      if (res.success) {
+        alert(`ગ્રાહકોની યાદી સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
+      } else if (!res.canceled) {
+        alert(`નિકાસ નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
+  }
+
+  const handleImport = async () => {
+    try {
+      const res = await window.api.excel.import('customers')
+      if (res.success) {
+        if (!res.list || res.list.length === 0) {
+          alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')
+          return
+        }
+        if (confirm(`ફાઈલમાંથી ${toGujaratiDigits(res.list.length)} ગ્રાહકો મળ્યા છે. શું તમે આ બધા ગ્રાહકોને આયાત કરવા માંગો છો?`)) {
+          await window.api.customer.addMany(res.list)
+          alert('બધા ગ્રાહકો સફળતાપૂર્વક આયાત થઈ ગયા છે!')
+          fetchCustomers()
+        }
+      } else if (!res.canceled) {
+        alert(`આયાત નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Header & Search Bar */}
@@ -109,12 +143,26 @@ export default function Customers({ onNavigateToLedger }) {
           <h1 className="text-2xl font-bold tracking-tight">ગ્રાહકોની યાદી (Customers)</h1>
           <p className="text-sm text-muted-foreground mt-1">બધા જ સક્રિય પાર્ટી અને કસ્ટમર્સના ખાતાની માહિતી</p>
         </div>
-        <button
-          onClick={handleOpenAddModal}
-          className="btn-primary flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" /> નવો ગ્રાહક ઉમેરો
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleImport}
+            className="btn-secondary flex items-center gap-2 text-xs py-2"
+          >
+            <Upload className="w-4 h-4" /> આયાત (Import)
+          </button>
+          <button
+            onClick={handleExport}
+            className="btn-secondary flex items-center gap-2 text-xs py-2"
+          >
+            <Download className="w-4 h-4" /> નિકાસ (Export)
+          </button>
+          <button
+            onClick={handleOpenAddModal}
+            className="btn-primary flex items-center gap-2 text-xs py-2"
+          >
+            <Plus className="w-4 h-4" /> નવો ગ્રાહક ઉમેરો
+          </button>
+        </div>
       </div>
 
       {/* Search Filter */}

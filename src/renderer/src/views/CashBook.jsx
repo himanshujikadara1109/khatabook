@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Plus, Wallet, ArrowUpRight, ArrowDownLeft, Trash2, Calendar, RefreshCw, Search, Edit2 } from 'lucide-react'
+import { Plus, Wallet, ArrowUpRight, ArrowDownLeft, Trash2, Calendar, RefreshCw, Search, Edit2, Download, Upload } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 
 export default function CashBook() {
@@ -131,6 +131,40 @@ export default function CashBook() {
     return isNegative ? `-${gujString}` : gujString
   }
 
+  const handleExport = async () => {
+    try {
+      const res = await window.api.excel.export('cash', entries, 'Cash_Book')
+      if (res.success) {
+        alert(`રોકડ મેળ સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
+      } else if (!res.canceled) {
+        alert(`નિકાસ નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
+  }
+
+  const handleImport = async () => {
+    try {
+      const res = await window.api.excel.import('cash')
+      if (res.success) {
+        if (!res.list || res.list.length === 0) {
+          alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')
+          return
+        }
+        if (confirm(`ફાઈલમાંથી ${toGujaratiDigits(res.list.length)} રોકડ વ્યવહારો મળ્યા છે. શું તમે આ બધા વ્યવહારોને રોકડ મેળમાં આયાત કરવા માંગો છો?`)) {
+          await window.api.cash.addMany(res.list)
+          alert('બધા વ્યવહારો સફળતાપૂર્વક આયાત થઈ ગયા છે!')
+          fetchCashBook()
+        }
+      } else if (!res.canceled) {
+        alert(`આયાત નિષ્ફળ ગઈ: ${res.error}`)
+      }
+    } catch (err) {
+      alert(`ભૂલ આવી: ${err.message}`)
+    }
+  }
+
   const filteredEntries = entries.filter(entry => {
     const query = searchQuery.toLowerCase().trim();
     if (!query) return true;
@@ -156,12 +190,26 @@ export default function CashBook() {
           <h1 className="text-2xl font-bold tracking-tight">રોકડ મેળ (Cash Book)</h1>
           <p className="text-sm text-muted-foreground mt-1">બધા જ રોકડ (Cash In / Out) વ્યવહારોનું રજિસ્ટર</p>
         </div>
-        <button
-          onClick={handleToggleForm}
-          className="btn-primary flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" /> નવી રોકડ એન્ટ્રી
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleImport}
+            className="btn-secondary flex items-center gap-2 text-xs py-2"
+          >
+            <Upload className="w-4 h-4" /> આયાત (Import)
+          </button>
+          <button
+            onClick={handleExport}
+            className="btn-secondary flex items-center gap-2 text-xs py-2"
+          >
+            <Download className="w-4 h-4" /> નિકાસ (Export)
+          </button>
+          <button
+            onClick={handleToggleForm}
+            className="btn-primary flex items-center gap-2 text-xs py-2"
+          >
+            <Plus className="w-4 h-4" /> નવી રોકડ એન્ટ્રી
+          </button>
+        </div>
       </div>
 
       {/* Summary Balance Card */}
