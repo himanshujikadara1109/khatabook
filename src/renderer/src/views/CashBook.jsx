@@ -133,7 +133,7 @@ export default function CashBook() {
 
   const handleExport = async () => {
     try {
-      const res = await window.api.excel.export('cash', entries, 'Cash_Book')
+      const res = await window.api.excel.exportData('cash', entries, 'Cash_Book')
       if (res.success) {
         alert(`રોકડ મેળ સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
       } else if (!res.canceled) {
@@ -146,7 +146,7 @@ export default function CashBook() {
 
   const handleImport = async () => {
     try {
-      const res = await window.api.excel.import('cash')
+      const res = await window.api.excel.importData('cash')
       if (res.success) {
         if (!res.list || res.list.length === 0) {
           alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')

@@ -62,8 +62,8 @@ const api = {
     global: (query) => ipcRenderer.invoke('search:global', query)
   },
   excel: {
-    export: (type, data, title) => ipcRenderer.invoke('excel:export', { type, data, title }),
-    import: (type) => ipcRenderer.invoke('excel:import', { type })
+    exportData: (type, data, title) => ipcRenderer.invoke('excel:export', { type, data, title }),
+    importData: (type) => ipcRenderer.invoke('excel:import', { type })
   }
 }
 

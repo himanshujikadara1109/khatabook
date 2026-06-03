@@ -79,7 +79,7 @@ export default function Reports() {
         return
       }
 
-      const res = await window.api.excel.export(exportType, exportData, title)
+      const res = await window.api.excel.exportData(exportType, exportData, title)
       if (res.success) {
         alert(`રિપોર્ટ સફળતાપૂર્વક નિકાસ (Export) થઈ ગયો છે!\nફાઇલ પાથ: ${res.path}`)
       } else if (!res.canceled) {

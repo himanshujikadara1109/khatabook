@@ -161,7 +161,7 @@ export default function BankBook() {
 
   const handleExport = async () => {
     try {
-      const res = await window.api.excel.export('bank', entries, 'Bank_Book')
+      const res = await window.api.excel.exportData('bank', entries, 'Bank_Book')
       if (res.success) {
         alert(`બેંક મેળ સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
       } else if (!res.canceled) {
@@ -174,7 +174,7 @@ export default function BankBook() {
 
   const handleImport = async () => {
     try {
-      const res = await window.api.excel.import('bank')
+      const res = await window.api.excel.importData('bank')
       if (res.success) {
         if (!res.list || res.list.length === 0) {
           alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')

@@ -103,7 +103,7 @@ export default function Customers({ onNavigateToLedger }) {
 
   const handleExport = async () => {
     try {
-      const res = await window.api.excel.export('customers', customers, 'Customers_List')
+      const res = await window.api.excel.exportData('customers', customers, 'Customers_List')
       if (res.success) {
         alert(`ગ્રાહકોની યાદી સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
       } else if (!res.canceled) {
@@ -116,7 +116,7 @@ export default function Customers({ onNavigateToLedger }) {
 
   const handleImport = async () => {
     try {
-      const res = await window.api.excel.import('customers')
+      const res = await window.api.excel.importData('customers')
       if (res.success) {
         if (!res.list || res.list.length === 0) {
           alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')

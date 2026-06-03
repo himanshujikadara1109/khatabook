@@ -106,7 +106,7 @@ export default function Ledger({ customer, onBack }) {
 
   const handleExport = async () => {
     try {
-      const res = await window.api.excel.export('ledger', entries, `${customer.name}_Ledger`)
+      const res = await window.api.excel.exportData('ledger', entries, `${customer.name}_Ledger`)
       if (res.success) {
         alert(`ખાતાવહી સફળતાપૂર્વક નિકાસ (Export) થઈ ગઈ છે!\nફાઇલ પાથ: ${res.path}`)
       } else if (!res.canceled) {
@@ -119,7 +119,7 @@ export default function Ledger({ customer, onBack }) {
 
   const handleImport = async () => {
     try {
-      const res = await window.api.excel.import('ledger')
+      const res = await window.api.excel.importData('ledger')
       if (res.success) {
         if (!res.list || res.list.length === 0) {
           alert('ફાઇલ ખાલી છે અથવા કોઈ રેકોર્ડ મળ્યો નથી.')
