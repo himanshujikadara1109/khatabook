@@ -59,7 +59,8 @@ const api = {
     getYearly: () => ipcRenderer.invoke('reports:get-yearly')
   },
   search: {
-    global: (query) => ipcRenderer.invoke('search:global', query)
+    global: (query) => ipcRenderer.invoke('search:global', query),
+    transliterate: (text) => ipcRenderer.invoke('search:transliterate', text)
   },
   excel: {
     exportData: (type, data, title) => ipcRenderer.invoke('excel:export', { type, data, title }),
