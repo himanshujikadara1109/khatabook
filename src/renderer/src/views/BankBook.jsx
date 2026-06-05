@@ -22,6 +22,8 @@ export default function BankBook() {
   const [searchQuery, setSearchQuery] = useState('')
   const gujlishInput = useGujlishInput('', setSearchQuery)
   const [editingId, setEditingId] = useState(null)
+  const [customers, setCustomers] = useState([])
+  const [selectedIds, setSelectedIds] = useState([])
 
   const fetchBankBook = async () => {
     setLoading(true)
@@ -30,7 +32,7 @@ export default function BankBook() {
       
       // Calculate running balance of CLEARED entries
       let currentBal = 0
-      const processed = data.map(entry => {
+      const processed = data.map((entry) => {
         if (entry.status === 'cleared') {
           if (entry.type === 'deposit') {
             currentBal += entry.amount
@@ -40,11 +42,12 @@ export default function BankBook() {
         }
         return {
           ...entry,
-          runningBal: currentBal
+          runningBal: currentBal,
+          srNo: entry.id
         }
       })
       
-      setEntries(processed)
+      setEntries([...processed].reverse())
       
       // Get bank balance
       const summary = await window.api.dashboard.getSummary()
@@ -56,8 +59,18 @@ export default function BankBook() {
     }
   }
 
+  const fetchCustomers = async () => {
+    try {
+      const data = await window.api.customer.getAll()
+      setCustomers(data || [])
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
   useEffect(() => {
     fetchBankBook()
+    fetchCustomers()
   }, [])
 
   const handleSubmit = async (e) => {
@@ -142,6 +155,20 @@ export default function BankBook() {
     if (confirm('શું તમે ખરેખર આ બેંક વ્યવહાર ડીલીટ કરવા માંગો છો?')) {
       try {
         await window.api.bank.delete(id)
+        setSelectedIds(prev => prev.filter(selId => selId !== id))
+        fetchBankBook()
+      } catch (err) {
+        console.error(err)
+      }
+    }
+  }
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return
+    if (confirm(`શું તમે ખરેખર પસંદ કરેલા ${toGujaratiDigits(selectedIds.length)} બેંક વ્યવહારો ડીલીટ કરવા માંગો છો?`)) {
+      try {
+        await Promise.all(selectedIds.map(id => window.api.bank.delete(id)))
+        setSelectedIds([])
         fetchBankBook()
       } catch (err) {
         console.error(err)
@@ -161,6 +188,16 @@ export default function BankBook() {
     const gujString = toGujaratiDigits(formattedVal)
     return isNegative ? `-${gujString}` : gujString
   }
+
+  const formatDateForDisplay = (dateStr) => {
+    if (!dateStr) return ''
+    const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (match) {
+      return `${match[3]}-${match[2]}-${match[1]}`
+    }
+    return dateStr
+  }
+
 
   const handleExport = async () => {
     try {
@@ -226,6 +263,14 @@ export default function BankBook() {
           <p className="text-sm text-muted-foreground mt-1">બેંક ખાતાના જમા-ઉધાર વ્યવહારો અને ચેક રેકોર્ડ્સ</p>
         </div>
         <div className="flex gap-2">
+          {selectedIds.length > 0 && (
+            <button
+              onClick={handleDeleteSelected}
+              className="btn-secondary bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/20 flex items-center gap-2 text-xs py-2 px-4"
+            >
+              <Trash2 className="w-4 h-4" /> પસંદ કરેલ ડીલીટ કરો ({toGujaratiDigits(selectedIds.length)})
+            </button>
+          )}
           <button
             onClick={handleImport}
             className="btn-secondary flex items-center gap-2 text-xs py-2"
@@ -303,13 +348,18 @@ export default function BankBook() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground font-medium">કોને / કોની પાસેથી (Party Name)</label>
-                <input
-                  type="text"
-                  placeholder="વ્યક્તિ અથવા પેઢીનું નામ"
+                <select
                   className="input-field py-1.5"
                   value={partyName}
                   onChange={(e) => setPartyName(e.target.value)}
-                />
+                >
+                  <option value="">-- ગ્રાહક પસંદ કરો (Select Party) --</option>
+                  {customers.map(c => (
+                    <option key={c.id} value={c.name}>
+                      {c.name} {c.mobile ? `(${c.mobile})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -386,6 +436,21 @@ export default function BankBook() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-secondary/40 border-b border-border text-xs uppercase tracking-wider font-semibold text-muted-foreground">
+                <th className="px-6 py-4 text-center w-12 shrink-0">
+                  <input
+                    type="checkbox"
+                    className="rounded border-border bg-secondary/50 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                    checked={filteredEntries.length > 0 && selectedIds.length === filteredEntries.length}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedIds(filteredEntries.map(entry => entry.id))
+                      } else {
+                        setSelectedIds([])
+                      }
+                    }}
+                  />
+                </th>
+                <th className="px-6 py-4 text-center">ક્રમ (No.)</th>
                 <th className="px-6 py-4">તારીખ (Date)</th>
                 <th className="px-6 py-4">કોને / કોની પાસેથી (Party)</th>
                 <th className="px-6 py-4">બેંક વિગતો (Bank Details)</th>
@@ -400,16 +465,33 @@ export default function BankBook() {
             <tbody className="divide-y divide-border text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan="11" className="px-6 py-8 text-center text-muted-foreground">
                     બેંક મેળ લોડ થઈ રહ્યું છે...
                   </td>
                 </tr>
               ) : filteredEntries.length > 0 ? (
                 filteredEntries.map((entry) => (
                   <tr key={entry.id} className="hover:bg-secondary/15 transition-colors">
+                    <td className="px-6 py-4 text-center w-12 shrink-0">
+                      <input
+                        type="checkbox"
+                        className="rounded border-border bg-secondary/50 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
+                        checked={selectedIds.includes(entry.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedIds(prev => [...prev, entry.id])
+                          } else {
+                            setSelectedIds(prev => prev.filter(id => id !== entry.id))
+                          }
+                        }}
+                      />
+                    </td>
+                    <td className="px-6 py-4 text-center font-bold text-muted-foreground">
+                      {entry.srNo}
+                    </td>
                     <td className="px-6 py-4 text-xs whitespace-nowrap text-muted-foreground">
                       <span className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(entry.date)}
+                        <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(formatDateForDisplay(entry.date))}
                       </span>
                     </td>
                     <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">
@@ -481,7 +563,7 @@ export default function BankBook() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="9" className="px-6 py-12 text-center text-muted-foreground">
+                  <td colSpan="11" className="px-6 py-12 text-center text-muted-foreground">
                     {searchQuery ? 'શોધ પરિણામોમાં કોઈ વ્યવહાર મળ્યો નથી.' : 'બેંક મેળ હજુ ખાલી છે.'}
                   </td>
                 </tr>

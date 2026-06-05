@@ -252,7 +252,7 @@ export default function App() {
             {activeTab === 'ledger' && <Ledger customer={selectedCustomer} onBack={() => setActiveTab('customers')} />}
             {activeTab === 'cash' && <CashBook />}
             {activeTab === 'bank' && <BankBook />}
-            {activeTab === 'reports' && <Reports />}
+            {activeTab === 'reports' && <Reports onNavigateToLedger={handleNavigateToLedger} />}
             {activeTab === 'search' && <Search onNavigateToLedger={handleNavigateToLedger} />}
             {activeTab === 'backup' && <Backup />}
             {activeTab === 'settings' && <Settings currentUser={currentUser} onSettingsChange={handleSettingsChange} />}

@@ -75,6 +75,7 @@ export function initDatabase() {
       description TEXT,
       type TEXT CHECK(type IN ('in', 'out')) NOT NULL,
       party_name TEXT,
+      ledger_id INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -88,6 +89,7 @@ export function initDatabase() {
       bank_name TEXT,
       status TEXT CHECK(status IN ('pending', 'cleared')) DEFAULT 'pending',
       party_name TEXT,
+      ledger_id INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -115,6 +117,16 @@ export function initDatabase() {
   }
   try {
     db.exec("ALTER TABLE bank_book ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP")
+  } catch (e) {
+    // Ignore: column already exists
+  }
+  try {
+    db.exec("ALTER TABLE cash_book ADD COLUMN ledger_id INTEGER")
+  } catch (e) {
+    // Ignore: column already exists
+  }
+  try {
+    db.exec("ALTER TABLE bank_book ADD COLUMN ledger_id INTEGER")
   } catch (e) {
     // Ignore: column already exists
   }
@@ -184,17 +196,35 @@ export const userDb = {
 // Customer helper methods
 export const customerDb = {
   getAll: () => {
-    // Computes dynamic pending (debit - credit) and completed balances from customer's ledger
-    return db.prepare(`
+    // Computes dynamic pending (debit - credit) and completed balances from customer's ledger, direct cash, and direct bank
+    const rows = db.prepare(`
       SELECT c.*, 
-        COALESCE(SUM(l.debit), 0) as total_debit,
-        COALESCE(SUM(l.credit), 0) as total_credit,
-        (COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0)) as pending_amount
+        COALESCE((SELECT SUM(debit) FROM ledger WHERE customer_id = c.id), 0) as ledger_debit,
+        COALESCE((SELECT SUM(credit) FROM ledger WHERE customer_id = c.id), 0) as ledger_credit,
+        COALESCE((SELECT SUM(amount) FROM cash_book WHERE LOWER(TRIM(party_name)) = LOWER(TRIM(c.name)) AND type = 'out' AND ledger_id IS NULL), 0) as cash_debit,
+        COALESCE((SELECT SUM(amount) FROM cash_book WHERE LOWER(TRIM(party_name)) = LOWER(TRIM(c.name)) AND type = 'in' AND ledger_id IS NULL), 0) as cash_credit,
+        COALESCE((SELECT SUM(amount) FROM bank_book WHERE LOWER(TRIM(party_name)) = LOWER(TRIM(c.name)) AND type = 'withdrawal' AND ledger_id IS NULL), 0) as bank_debit,
+        COALESCE((SELECT SUM(amount) FROM bank_book WHERE LOWER(TRIM(party_name)) = LOWER(TRIM(c.name)) AND type = 'deposit' AND ledger_id IS NULL), 0) as bank_credit
       FROM customers c
-      LEFT JOIN ledger l ON c.id = l.customer_id
-      GROUP BY c.id
       ORDER BY c.name ASC
     `).all()
+
+    return rows.map(row => {
+      const total_debit = row.ledger_debit + row.cash_debit + row.bank_debit
+      const total_credit = row.ledger_credit + row.cash_credit + row.bank_credit
+      return {
+        id: row.id,
+        name: row.name,
+        mobile: row.mobile,
+        whatsapp: row.whatsapp,
+        email: row.email,
+        address: row.address,
+        created_at: row.created_at,
+        total_debit,
+        total_credit,
+        pending_amount: total_debit - total_credit
+      }
+    })
   },
   getById: (id) => {
     return db.prepare('SELECT * FROM customers WHERE id = ?').get(id)
@@ -239,26 +269,22 @@ export const ledgerDb = {
         'INSERT INTO ledger (customer_id, date, description, debit, credit, payment_type) VALUES (?, ?, ?, ?, ?, ?)'
       ).run(e.customer_id, e.date, e.description, e.debit || 0, e.credit || 0, e.payment_type)
       
+      const ledgerId = info.lastInsertRowid
+
       // Also automatically create corresponding Cash Book or Bank Book entries
       if (e.payment_type === 'cash') {
-        const type = e.debit > 0 ? 'out' : 'in' // If we debit customer, cash goes out (we paid them or sold on cash?). 
-        // Wait, standard accounting:
-        // Customer debit: we sold to customer (Outstanding increases, cash book not affected unless cash sale)
-        // Let's think: the ledger transaction represents a cash payment or bank payment.
-        // If customer is credited (they paid us cash): cash comes IN. credit = they paid, cash type = 'in', amount = credit.
-        // If customer is debited (we paid them cash): cash goes OUT. debit = we paid, cash type = 'out', amount = debit.
         const cashAmount = e.credit > 0 ? e.credit : e.debit
         const cashType = e.credit > 0 ? 'in' : 'out'
         if (cashAmount > 0) {
-          db.prepare('INSERT INTO cash_book (date, amount, description, type, party_name) VALUES (?, ?, ?, ?, ?)')
-            .run(e.date, cashAmount, e.description || '', cashType, e.party_name || 'Customer')
+          db.prepare('INSERT INTO cash_book (date, amount, description, type, party_name, ledger_id) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(e.date, cashAmount, e.description || '', cashType, e.party_name || 'Customer', ledgerId)
         }
       } else if (e.payment_type === 'bank') {
         const bankAmount = e.credit > 0 ? e.credit : e.debit
         const bankType = e.credit > 0 ? 'deposit' : 'withdrawal'
         if (bankAmount > 0) {
           db.prepare(
-            'INSERT INTO bank_book (date, amount, description, type, cheque_no, bank_name, status, party_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO bank_book (date, amount, description, type, cheque_no, bank_name, status, party_name, ledger_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
           ).run(
             e.date,
             bankAmount,
@@ -267,11 +293,12 @@ export const ledgerDb = {
             e.cheque_no || '',
             e.bank_name || '',
             e.cheque_no ? 'pending' : 'cleared',
-            e.party_name || 'Customer'
+            e.party_name || 'Customer',
+            ledgerId
           )
         }
       }
-      return info.lastInsertRowid
+      return ledgerId
     })
     return transaction(entry)
   },
@@ -285,9 +312,12 @@ export const ledgerDb = {
     return true
   },
   delete: (id) => {
-    // Note: for simplicity in Version 1.0, we just delete the ledger entry. 
-    // In full bookkeeping they are linked, but since this is manual bookkeeping, direct deletes are fine.
-    return db.prepare('DELETE FROM ledger WHERE id = ?').run(id).changes > 0
+    const transaction = db.transaction((ledgerId) => {
+      db.prepare('DELETE FROM cash_book WHERE ledger_id = ?').run(ledgerId)
+      db.prepare('DELETE FROM bank_book WHERE ledger_id = ?').run(ledgerId)
+      return db.prepare('DELETE FROM ledger WHERE id = ?').run(ledgerId).changes > 0
+    })
+    return transaction(id)
   }
 }
 
@@ -417,28 +447,15 @@ export const dashboardDb = {
     `).get()
     const bankBalance = (bankFlow.deposit || 0) - (bankFlow.withdrawal || 0)
 
-    // Outstanding
-    const ledgerSum = db.prepare(`
-      SELECT 
-        SUM(debit) as total_debit,
-        SUM(credit) as total_credit
-      FROM ledger
-    `).get()
-    const outstanding = (ledgerSum.total_debit || 0) - (ledgerSum.total_credit || 0)
-
-    // Receivables (sum of positive balances) and Payables (sum of negative balances)
-    const partyBalances = db.prepare(`
-      SELECT 
-        SUM(debit) - SUM(credit) as balance
-      FROM ledger
-      GROUP BY customer_id
-    `).all()
+    // Outstanding, Receivables (sum of positive balances) and Payables (sum of negative balances)
+    const customersList = customerDb.getAll()
     let receivables = 0
     let payables = 0
-    partyBalances.forEach(row => {
-      if (row.balance > 0) receivables += row.balance
-      if (row.balance < 0) payables += Math.abs(row.balance)
+    customersList.forEach(c => {
+      if (c.pending_amount > 0) receivables += c.pending_amount
+      if (c.pending_amount < 0) payables += Math.abs(c.pending_amount)
     })
+    const outstanding = receivables - payables
 
     // Count customers
     const customersCount = db.prepare('SELECT count(*) as count FROM customers').get().count

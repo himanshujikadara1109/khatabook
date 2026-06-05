@@ -147,7 +147,8 @@ function buildMapFromTokens(rawText, displayText) {
     const dLen = displayTok ? displayTok.length : 0
 
     for (let d = 0; d < dLen; d++) {
-      map.push(rawIdx)
+      const offset = dLen > 0 ? Math.floor(d * rLen / dLen) : 0
+      map.push(rawIdx + offset)
     }
     rawIdx += rLen
     displayIdx += dLen
@@ -186,11 +187,21 @@ export function useGujlishInput(initialValue = '', onSearchChange) {
 
   const transliterateWithGoogle = async (text) => {
     if (!text.trim()) return
+    const currentCursor = inputRef.current ? inputRef.current.selectionStart : null
     try {
       const googleResult = await window.api.search.transliterate(text)
       if (googleResult) {
+        const newMap = buildMapFromTokens(text, googleResult)
         setDisplayText(googleResult)
-        setIndexMap(buildMapFromTokens(text, googleResult))
+        setIndexMap(newMap)
+        if (currentCursor !== null) {
+          const rawCursor = indexMap[currentCursor] !== undefined ? indexMap[currentCursor] : text.length
+          let targetCursorInDisplay = newMap.findIndex((val) => val >= rawCursor)
+          if (targetCursorInDisplay === -1) {
+            targetCursorInDisplay = googleResult.length
+          }
+          cursorToSet.current = targetCursorInDisplay
+        }
         if (onSearchChange) onSearchChange(googleResult)
       }
     } catch (err) {

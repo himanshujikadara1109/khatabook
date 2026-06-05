@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { 
-  TrendingUp, TrendingDown, Wallet, Building, AlertCircle, 
-  ArrowUpRight, ArrowDownLeft, Users, RefreshCw
+  TrendingUp, Wallet, Building, Users, RefreshCw
 } from 'lucide-react'
-import { 
-  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, 
-  BarChart, Bar, Legend 
-} from 'recharts'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 
 export default function Dashboard() {
@@ -24,16 +19,13 @@ export default function Dashboard() {
     todayBankDeposit: 0,
     todayBankWithdrawal: 0
   })
-  const [chartData, setChartData] = useState([])
   const [loading, setLoading] = useState(true)
 
   const fetchDashboardData = async () => {
     setLoading(true)
     try {
       const summary = await window.api.dashboard.getSummary()
-      const charts = await window.api.dashboard.getCharts()
       setStats(summary)
-      setChartData(charts)
     } catch (err) {
       console.error('Failed to load dashboard data:', err)
     } finally {
@@ -87,33 +79,7 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Cards Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Today's Sale */}
-        <div className="card-container border-l-4 border-l-emerald-500">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">આજનું વેચાણ</p>
-              <h3 className="text-xl font-bold mt-2 text-emerald-500">{formatCurrency(stats.todaySales)}</h3>
-            </div>
-            <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-lg">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Today's Purchase */}
-        <div className="card-container border-l-4 border-l-amber-500">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">આજની ખરીદી</p>
-              <h3 className="text-xl font-bold mt-2 text-amber-500">{formatCurrency(stats.todayPurchases)}</h3>
-            </div>
-            <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">
-              <TrendingDown className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Cash Balance */}
         <div className="card-container border-l-4 border-l-blue-500">
           <div className="flex justify-between items-start">
@@ -136,50 +102,6 @@ export default function Dashboard() {
             </div>
             <div className="p-2 bg-indigo-500/10 text-indigo-500 rounded-lg">
               <Building className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Second Row of Cards (Outstanding, Receivables, Payables, Active Customers) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Outstanding */}
-        <div className="card-container">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">કુલ બાકી રકમ</p>
-              <h3 className={`text-xl font-bold mt-2 ${stats.outstanding >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                {formatCurrency(stats.outstanding)}
-              </h3>
-            </div>
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Receivables */}
-        <div className="card-container border-l-4 border-l-teal-500">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">લેણાં (Receivables)</p>
-              <h3 className="text-xl font-bold mt-2 text-teal-500">{formatCurrency(stats.receivables)}</h3>
-            </div>
-            <div className="p-2 bg-teal-500/10 text-teal-500 rounded-lg">
-              <ArrowUpRight className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Payables */}
-        <div className="card-container border-l-4 border-l-rose-500">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">દેવાં (Payables)</p>
-              <h3 className="text-xl font-bold mt-2 text-rose-500">{formatCurrency(stats.payables)}</h3>
-            </div>
-            <div className="p-2 bg-rose-500/10 text-rose-500 rounded-lg">
-              <ArrowDownLeft className="w-5 h-5" />
             </div>
           </div>
         </div>
@@ -277,51 +199,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Chart Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Monthly Sale & Purchase Graph */}
-        <div className="card-container">
-          <h4 className="text-sm font-semibold mb-4">વેચાણ અને ખરીદી (માસિક વિશ્લેષણ)</h4>
-          <div className="h-80 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.1} />
-                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip 
-                  cursor={{ fill: 'rgba(255,255,255,0.05)' }} 
-                  contentStyle={{ backgroundColor: 'rgb(24 24 27)', borderColor: 'rgb(39 39 42)', borderRadius: '8px' }} 
-                />
-                <Legend iconType="circle" />
-                <Bar dataKey="Sales" name="વેચાણ (Sales)" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Purchases" name="ખરીદી (Purchases)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
 
-        {/* Profit Flow Chart */}
-        <div className="card-container">
-          <h4 className="text-sm font-semibold mb-4">નફા આલેખ (Profit Graph)</h4>
-          <div className="h-80 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.1} />
-                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: 'rgb(24 24 27)', borderColor: 'rgb(39 39 42)', borderRadius: '8px' }} />
-                <Area type="monotone" dataKey="Profit" name="ચોખ્ખો નફો" stroke="#8b5cf6" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

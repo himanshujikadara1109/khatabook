@@ -139,6 +139,11 @@
   @apply w-full px-4 py-2 bg-secondary/50 border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 placeholder:text-muted-foreground/60;
 }
 
+/* Fix: Prevent input-field px-4 from overriding pl-10 for inputs with search icons */
+.input-field.pl-10 {
+  padding-left: 2.75rem !important;
+}
+
 .btn-primary {
   @apply px-4 py-2 bg-primary text-primary-foreground font-semibold rounded-lg shadow-lg hover:shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200;
 }

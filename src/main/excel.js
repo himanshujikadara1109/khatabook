@@ -19,6 +19,47 @@ function cleanNumber(val) {
   return isNaN(parsed) ? 0 : parsed
 }
 
+// Normalize date string from Excel (DD-MM-YYYY or DD/MM/YYYY) to YYYY-MM-DD
+function normalizeDateString(dateStr) {
+  if (!dateStr) return new Date().toISOString().split('T')[0]
+  
+  const trimmed = String(dateStr).trim()
+  
+  // Already YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed
+  }
+  
+  // DD-MM-YYYY
+  const matchDDMMYYYY = trimmed.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/)
+  if (matchDDMMYYYY) {
+    const day = matchDDMMYYYY[1].padStart(2, '0')
+    const month = matchDDMMYYYY[2].padStart(2, '0')
+    const year = matchDDMMYYYY[3]
+    return `${year}-${month}-${day}`
+  }
+  
+  // DD/MM/YYYY
+  const matchDDMMYYYYSlash = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (matchDDMMYYYYSlash) {
+    const day = matchDDMMYYYYSlash[1].padStart(2, '0')
+    const month = matchDDMMYYYYSlash[2].padStart(2, '0')
+    const year = matchDDMMYYYYSlash[3]
+    return `${year}-${month}-${day}`
+  }
+
+  // Fallback: try parsing with standard Date
+  try {
+    const d = new Date(trimmed)
+    if (!isNaN(d.getTime())) {
+      return d.toISOString().split('T')[0]
+    }
+  } catch (e) {}
+  
+  return trimmed
+}
+
+
 export const excelService = {
   /**
    * Export data to Excel/CSV with automatic formatting and summary totals
@@ -205,8 +246,6 @@ export const excelService = {
           'રોકડ જાવક (-)',
           'બેંક ડિપોઝીટ (+)',
           'બેંક ઉપાડ (-)',
-          'કુલ વેચાણ (+)',
-          'કુલ ખરીદી (-)',
           'ચોખ્ખો વેપાર મેળ'
         ]
         data.forEach(item => {
@@ -216,9 +255,7 @@ export const excelService = {
             cleanNumber(item.cash_out),
             cleanNumber(item.bank_in),
             cleanNumber(item.bank_out),
-            cleanNumber(item.sales),
-            cleanNumber(item.purchases),
-            cleanNumber(item.sales) - cleanNumber(item.purchases)
+            (cleanNumber(item.cash_in) - cleanNumber(item.cash_out)) + (cleanNumber(item.bank_in) - cleanNumber(item.bank_out))
           ])
         })
       } 
@@ -229,8 +266,6 @@ export const excelService = {
           'રોકડ જાવક (-)',
           'બેંક આવક (+)',
           'બેંક ઉપાડ (-)',
-          'કુલ વેચાણ (+)',
-          'કુલ ખરીદી (-)',
           'ચોખ્ખો વેપાર મેળ'
         ]
         data.forEach(item => {
@@ -240,9 +275,7 @@ export const excelService = {
             cleanNumber(item.cash_out),
             cleanNumber(item.bank_in),
             cleanNumber(item.bank_out),
-            cleanNumber(item.sales),
-            cleanNumber(item.purchases),
-            cleanNumber(item.sales) - cleanNumber(item.purchases)
+            (cleanNumber(item.cash_in) - cleanNumber(item.cash_out)) + (cleanNumber(item.bank_in) - cleanNumber(item.bank_out))
           ])
         })
       } 
@@ -253,8 +286,6 @@ export const excelService = {
           'રોકડ જાવક (-)',
           'બેંક આવક (+)',
           'બેંક ઉપાડ (-)',
-          'કુલ વેચાણ (+)',
-          'કુલ ખરીદી (-)',
           'ચોખ્ખો વેપાર મેળ'
         ]
         data.forEach(item => {
@@ -264,9 +295,7 @@ export const excelService = {
             cleanNumber(item.cash_out),
             cleanNumber(item.bank_in),
             cleanNumber(item.bank_out),
-            cleanNumber(item.sales),
-            cleanNumber(item.purchases),
-            cleanNumber(item.sales) - cleanNumber(item.purchases)
+            (cleanNumber(item.cash_in) - cleanNumber(item.cash_out)) + (cleanNumber(item.bank_in) - cleanNumber(item.bank_out))
           ])
         })
       } 
@@ -428,6 +457,8 @@ export const excelService = {
               const excelDate = new Date((Number(dateVal) - 25569) * 86400 * 1000)
               dateVal = excelDate.toISOString().split('T')[0]
             } catch (e) {}
+          } else {
+            dateVal = normalizeDateString(dateVal)
           }
           
           const descriptionVal = descIdx !== -1 && row[descIdx] ? String(row[descIdx]).trim() : ''
@@ -474,6 +505,8 @@ export const excelService = {
               const excelDate = new Date((Number(dateVal) - 25569) * 86400 * 1000)
               dateVal = excelDate.toISOString().split('T')[0]
             } catch (e) {}
+          } else {
+            dateVal = normalizeDateString(dateVal)
           }
 
           const partyVal = partyIdx !== -1 && row[partyIdx] ? String(row[partyIdx]).trim() : ''
@@ -535,6 +568,8 @@ export const excelService = {
               const excelDate = new Date((Number(dateVal) - 25569) * 86400 * 1000)
               dateVal = excelDate.toISOString().split('T')[0]
             } catch (e) {}
+          } else {
+            dateVal = normalizeDateString(dateVal)
           }
 
           const partyVal = partyIdx !== -1 && row[partyIdx] ? String(row[partyIdx]).trim() : ''

@@ -29,7 +29,7 @@ export default function CashBook() {
       
       // Calculate running balance
       let currentBal = 0
-      const processed = data.map((entry, index) => {
+      const processed = data.map((entry) => {
         if (entry.type === 'in') {
           currentBal += entry.amount
         } else {
@@ -38,7 +38,7 @@ export default function CashBook() {
         return {
           ...entry,
           runningBal: currentBal,
-          srNo: index + 1
+          srNo: entry.id
         }
       })
       
@@ -160,6 +160,16 @@ export default function CashBook() {
     const gujString = toGujaratiDigits(formattedVal)
     return isNegative ? `-${gujString}` : gujString
   }
+
+  const formatDateForDisplay = (dateStr) => {
+    if (!dateStr) return ''
+    const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (match) {
+      return `${match[3]}-${match[2]}-${match[1]}`
+    }
+    return dateStr
+  }
+
 
   const handleExport = async () => {
     try {
@@ -426,7 +436,7 @@ export default function CashBook() {
                     </td>
                     <td className="px-6 py-4 text-xs whitespace-nowrap text-muted-foreground">
                       <span className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(entry.date)}
+                        <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(formatDateForDisplay(entry.date))}
                       </span>
                     </td>
                     <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">

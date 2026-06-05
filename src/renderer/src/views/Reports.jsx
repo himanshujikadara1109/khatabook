@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Calendar, TrendingUp, TrendingDown, RefreshCw, FileText, Download, Wallet, Building, Users } from 'lucide-react'
 import { toGujaratiDigits } from '../utils/gujaratiCalendar'
 
-export default function Reports() {
+export default function Reports({ onNavigateToLedger }) {
   const [activeSubTab, setActiveSubTab] = useState('daily') // 'daily', 'monthly', 'yearly', 'nohisab'
   const [dailyData, setDailyData] = useState([])
   const [monthlyData, setMonthlyData] = useState([])
@@ -49,6 +49,22 @@ export default function Reports() {
     const gujString = toGujaratiDigits(formattedVal)
     return isNegative ? `-${gujString}` : gujString
   }
+
+  const formatDateForDisplay = (dateStr) => {
+    if (!dateStr) return ''
+    // Daily: YYYY-MM-DD -> DD-MM-YYYY
+    const dailyMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (dailyMatch) {
+      return `${dailyMatch[3]}-${dailyMatch[2]}-${dailyMatch[1]}`
+    }
+    // Monthly: YYYY-MM -> MM-YYYY
+    const monthlyMatch = dateStr.match(/^(\d{4})-(\d{2})$/)
+    if (monthlyMatch) {
+      return `${monthlyMatch[2]}-${monthlyMatch[1]}`
+    }
+    return dateStr
+  }
+
 
   const handleExport = async () => {
     try {
@@ -190,8 +206,6 @@ export default function Reports() {
                       <th className="px-6 py-4 text-right text-rose-400">રોકડ જાવક (-)</th>
                       <th className="px-6 py-4 text-right text-indigo-400">બેંક ડિપોઝીટ (+)</th>
                       <th className="px-6 py-4 text-right text-rose-400">બેંક ઉપાડ (-)</th>
-                      <th className="px-6 py-4 text-right text-emerald-500">કુલ વેચાણ (+)</th>
-                      <th className="px-6 py-4 text-right text-amber-500">કુલ ખરીદી (-)</th>
                       <th className="px-6 py-4 text-right text-foreground">આજનો ચોખ્ખો વેપાર મેળ</th>
                     </tr>
                   </thead>
@@ -200,22 +214,20 @@ export default function Reports() {
                       dailyData.map((d, index) => (
                         <tr key={index} className="hover:bg-secondary/15 transition-colors">
                           <td className="px-6 py-4 text-muted-foreground font-semibold flex items-center gap-1.5 whitespace-nowrap">
-                            <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(d.date)}
+                            <Calendar className="w-3.5 h-3.5 text-primary" /> {toGujaratiDigits(formatDateForDisplay(d.date))}
                           </td>
                           <td className="px-6 py-4 text-right text-emerald-500">{d.cash_in > 0 ? formatCurrency(d.cash_in) : '-'}</td>
                           <td className="px-6 py-4 text-right text-rose-500">{d.cash_out > 0 ? formatCurrency(d.cash_out) : '-'}</td>
                           <td className="px-6 py-4 text-right text-emerald-500">{d.bank_in > 0 ? formatCurrency(d.bank_in) : '-'}</td>
                           <td className="px-6 py-4 text-right text-rose-500">{d.bank_out > 0 ? formatCurrency(d.bank_out) : '-'}</td>
-                          <td className="px-6 py-4 text-right text-emerald-500 font-semibold">{d.sales > 0 ? formatCurrency(d.sales) : '-'}</td>
-                          <td className="px-6 py-4 text-right text-amber-500 font-semibold">{d.purchases > 0 ? formatCurrency(d.purchases) : '-'}</td>
-                          <td className={`px-6 py-4 text-right font-bold ${(d.sales - d.purchases) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                            {formatCurrency(d.sales - d.purchases)}
+                          <td className={`px-6 py-4 text-right font-bold ${((d.cash_in - d.cash_out) + (d.bank_in - d.bank_out)) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                            {formatCurrency((d.cash_in - d.cash_out) + (d.bank_in - d.bank_out))}
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="8" className="px-6 py-12 text-center text-muted-foreground font-light">
+                        <td colSpan="6" className="px-6 py-12 text-center text-muted-foreground font-light">
                           હજુ સુધી કોઈ વ્યવહાર પત્રક મળ્યા નથી.
                         </td>
                       </tr>
@@ -238,8 +250,6 @@ export default function Reports() {
                       <th className="px-6 py-4 text-right text-rose-400">માસિક રોકડ જાવક (-)</th>
                       <th className="px-6 py-4 text-right text-indigo-400">માસિક બેંક આવક (+)</th>
                       <th className="px-6 py-4 text-right text-rose-400">માસિક બેંક ઉપાડ (-)</th>
-                      <th className="px-6 py-4 text-right text-emerald-500">કુલ વેચાણ (+)</th>
-                      <th className="px-6 py-4 text-right text-amber-500">કુલ ખરીદી (-)</th>
                       <th className="px-6 py-4 text-right text-foreground">માસિક ચોખ્ખો વેપાર મેળ</th>
                     </tr>
                   </thead>
@@ -248,22 +258,20 @@ export default function Reports() {
                       monthlyData.map((m, index) => (
                         <tr key={index} className="hover:bg-secondary/15 transition-colors">
                           <td className="px-6 py-4 text-foreground font-bold whitespace-nowrap">
-                            {toGujaratiDigits(m.month_str)}
+                            {toGujaratiDigits(formatDateForDisplay(m.month_str))}
                           </td>
                           <td className="px-6 py-4 text-right text-emerald-500">{m.cash_in > 0 ? formatCurrency(m.cash_in) : '-'}</td>
                           <td className="px-6 py-4 text-right text-rose-500">{m.cash_out > 0 ? formatCurrency(m.cash_out) : '-'}</td>
                           <td className="px-6 py-4 text-right text-emerald-500">{m.bank_in > 0 ? formatCurrency(m.bank_in) : '-'}</td>
                           <td className="px-6 py-4 text-right text-rose-500">{m.bank_out > 0 ? formatCurrency(m.bank_out) : '-'}</td>
-                          <td className="px-6 py-4 text-right text-emerald-500 font-semibold">{m.sales > 0 ? formatCurrency(m.sales) : '-'}</td>
-                          <td className="px-6 py-4 text-right text-amber-500 font-semibold">{m.purchases > 0 ? formatCurrency(m.purchases) : '-'}</td>
-                          <td className={`px-6 py-4 text-right font-bold ${(m.sales - m.purchases) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                            {formatCurrency(m.sales - m.purchases)}
+                          <td className={`px-6 py-4 text-right font-bold ${((m.cash_in - m.cash_out) + (m.bank_in - m.bank_out)) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                            {formatCurrency((m.cash_in - m.cash_out) + (m.bank_in - m.bank_out))}
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="8" className="px-6 py-12 text-center text-muted-foreground font-light">
+                        <td colSpan="6" className="px-6 py-12 text-center text-muted-foreground font-light">
                           હજુ સુધી કોઈ વ્યવહાર પત્રક મળ્યા નથી.
                         </td>
                       </tr>
@@ -286,8 +294,6 @@ export default function Reports() {
                       <th className="px-6 py-4 text-right text-rose-400">કુલ રોકડ જાવક (-)</th>
                       <th className="px-6 py-4 text-right text-indigo-400">કુલ બેંક આવક (+)</th>
                       <th className="px-6 py-4 text-right text-rose-400">કુલ બેંક ઉપાડ (-)</th>
-                      <th className="px-6 py-4 text-right text-emerald-500">કુલ વેચાણ (+)</th>
-                      <th className="px-6 py-4 text-right text-amber-500">કુલ ખરીદી (-)</th>
                       <th className="px-6 py-4 text-right text-foreground">વાર્ષિક ચોખ્ખો વેપાર મેળ</th>
                     </tr>
                   </thead>
@@ -302,16 +308,14 @@ export default function Reports() {
                           <td className="px-6 py-4 text-right text-rose-500">{y.cash_out > 0 ? formatCurrency(y.cash_out) : '-'}</td>
                           <td className="px-6 py-4 text-right text-emerald-500">{y.bank_in > 0 ? formatCurrency(y.bank_in) : '-'}</td>
                           <td className="px-6 py-4 text-right text-rose-500">{y.bank_out > 0 ? formatCurrency(y.bank_out) : '-'}</td>
-                          <td className="px-6 py-4 text-right text-emerald-500 font-semibold">{y.sales > 0 ? formatCurrency(y.sales) : '-'}</td>
-                          <td className="px-6 py-4 text-right text-amber-500 font-semibold">{y.purchases > 0 ? formatCurrency(y.purchases) : '-'}</td>
-                          <td className={`px-6 py-4 text-right font-bold ${(y.sales - y.purchases) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                            {formatCurrency(y.sales - y.purchases)}
+                          <td className={`px-6 py-4 text-right font-bold ${((y.cash_in - y.cash_out) + (y.bank_in - y.bank_out)) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                            {formatCurrency((y.cash_in - y.cash_out) + (y.bank_in - y.bank_out))}
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="8" className="px-6 py-12 text-center text-muted-foreground font-light">
+                        <td colSpan="6" className="px-6 py-12 text-center text-muted-foreground font-light">
                           હજુ સુધી કોઈ વ્યવહાર પત્રક મળ્યા નથી.
                         </td>
                       </tr>
@@ -382,7 +386,14 @@ export default function Reports() {
                       {nohisabData.length > 0 ? (
                         nohisabData.map((c) => (
                           <tr key={c.id} className="hover:bg-secondary/15 transition-colors">
-                            <td className="px-6 py-3 font-semibold text-foreground">{c.name}</td>
+                            <td className="px-6 py-3 font-semibold text-foreground">
+                              <span
+                                onClick={() => onNavigateToLedger && onNavigateToLedger(c)}
+                                className="hover:underline cursor-pointer text-primary"
+                              >
+                                {c.name}
+                              </span>
+                            </td>
                             <td className="px-6 py-3 text-muted-foreground">{c.mobile ? toGujaratiDigits(c.mobile) : '-'}</td>
                             <td className="px-6 py-3 text-right text-rose-500/80">{formatCurrency(c.total_debit || 0)}</td>
                             <td className="px-6 py-3 text-right text-emerald-500/80">{formatCurrency(c.total_credit || 0)}</td>

@@ -202,7 +202,12 @@ export default function Customers({ onNavigateToLedger }) {
                   <tr key={c.id} className="hover:bg-secondary/20 transition-colors">
                     <td className="px-6 py-4 font-medium text-foreground">
                       <div className="flex flex-col">
-                        <span>{c.name}</span>
+                        <span 
+                          onClick={() => onNavigateToLedger(c)}
+                          className="hover:underline cursor-pointer text-primary font-semibold"
+                        >
+                          {c.name}
+                        </span>
                         {c.email && (
                           <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                             <Mail className="w-3 h-3" /> {c.email}
